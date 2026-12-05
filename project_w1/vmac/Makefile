@@ -131,6 +131,14 @@ W1_KSRC := $(if $(srctree),$(srctree),$(if $(KERNEL_SRC),$(KERNEL_SRC),$(KERNELD
 W1_CFG80211_WDEV_OPS := $(if $(shell grep -ls 'wdev, int link_id, u8 key_index' $(W1_KSRC)/include/net/cfg80211.h 2>/dev/null),1,0)
 EXTRA_CFLAGS += -DW1_CFG80211_WDEV_OPS=$(W1_CFG80211_WDEV_OPS)
 
+# Keep the driver off the text console on X96 Max Plus Ultra: w1_logs.h remaps
+# pr_err/pr_warn/pr_info/... to pr_debug.  It has to reach every translation
+# unit, not just the ones that happen to include wifi_debug.h or w1_sdio.h, so
+# force-include it here.  w1_logs.h pulls in <linux/printk.h> first (so its
+# #undef/#define sequence always sees the real printk macros) and is guarded,
+# which keeps the extra include in the few files that already have it harmless.
+EXTRA_CFLAGS += -include $(CUR_DIR)/w1_logs.h
+
 ifneq ($(KERNELRELEASE),)
 ccflags-y += $(EXTRA_CFLAGS)
 obj-m += aml_sdio.o
