@@ -186,3 +186,5 @@ struct amlw1_hif_ops {
 void w1_aml_wifi_sdio_power_lock(void);
 void w1_aml_wifi_sdio_power_unlock(void);
 void *w1_aml_mem_prealloc(int section, unsigned long size);
+
+#include "../w1_logs.h"

@@ -228,3 +228,5 @@ void WRITE_32B( unsigned char* address, unsigned int value );
 void ie_dbg(unsigned char *ie ) ;
 
 #endif 
+
+#include "w1_logs.h"

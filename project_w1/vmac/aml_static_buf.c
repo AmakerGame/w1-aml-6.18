@@ -26,6 +26,7 @@
 #include "wifi_common.h"
 #include <linux/skbuff.h>
 #include <linux/version.h>
+#include "w1_logs.h"
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
 #include <linux/wlan_plat.h>
 #else

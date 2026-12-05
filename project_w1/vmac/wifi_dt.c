@@ -77,7 +77,7 @@ static int wifi_dt_probe(struct platform_device *pdev)
 	 * (interrupts-extended = <&gpio_intc PAD TYPE>). */
 	irq = irq_of_parse_and_map(np, 0);
 	if (irq > 0) {
-		dev_info(&pdev->dev, "wifi_dt: gpio-intc irq %d mapped\n", irq);
+		dev_dbg(&pdev->dev, "wifi_dt: gpio-intc irq %d mapped\n", irq);
 		wifi_irq_num_val = irq;
 		return 0;
 	}
@@ -88,14 +88,14 @@ static int wifi_dt_probe(struct platform_device *pdev)
 	if (gpio_is_valid(gpio)) {
 		irq = gpio_to_irq(gpio);
 		if (irq > 0) {
-			dev_info(&pdev->dev,
+			dev_dbg(&pdev->dev,
 				 "wifi_dt: gpio %d -> irq %d\n", gpio, irq);
 			wifi_irq_num_val = irq;
 			return 0;
 		}
 	}
 
-	dev_err(&pdev->dev,
+	dev_dbg(&pdev->dev,
 		"wifi_dt: no usable wifi irq (irq_of_parse_and_map=%d gpio=%d)\n",
 		irq, gpio);
 	return -ENODEV;

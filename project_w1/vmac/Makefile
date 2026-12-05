@@ -123,6 +123,14 @@ ifeq ($(CLANG_VERSION), r487747)
 EXTRA_CFLAGS += -Wno-unused-but-set-variable
 endif
 
+# AmakerGame's 6.18.63 tree ships an experimental cfg80211 API that passes
+# struct wireless_dev to the key/station ops; 6.18.59 and devmfc's 6.18.64
+# keep the upstream struct net_device API.  Version numbers cannot tell them
+# apart, so detect the API from the header of the tree we build against.
+W1_KSRC := $(if $(srctree),$(srctree),$(if $(KERNEL_SRC),$(KERNEL_SRC),$(KERNELDIR)))
+W1_CFG80211_WDEV_OPS := $(if $(shell grep -ls 'wdev, int link_id, u8 key_index' $(W1_KSRC)/include/net/cfg80211.h 2>/dev/null),1,0)
+EXTRA_CFLAGS += -DW1_CFG80211_WDEV_OPS=$(W1_CFG80211_WDEV_OPS)
+
 ifneq ($(KERNELRELEASE),)
 ccflags-y += $(EXTRA_CFLAGS)
 obj-m += aml_sdio.o

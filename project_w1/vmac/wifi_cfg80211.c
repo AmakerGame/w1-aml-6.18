@@ -35,6 +35,21 @@
 MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 #endif
 
+/*
+ * 6.18.63 in AmakerGame/linux-6.18.y carries an experimental cfg80211 API
+ * that passes struct wireless_dev to the key/station ops, uses an
+ * nl80211_key_type instead of bool pairwise, hands cookies to
+ * remain_on_channel()/mgmt_tx() by value and takes struct wireless_dev in
+ * cfg80211_new_sta()/_del_sta(). Other 6.18 trees -- 6.18.59 and devmfc's
+ * 6.18.64 -- keep the upstream struct net_device API. Version numbers
+ * cannot tell the two apart (6.18.64 is newer but uses the older API), so
+ * the Makefile probes the cfg80211 header of the tree being built against
+ * and defines W1_CFG80211_WDEV_OPS accordingly.
+ */
+#ifndef W1_CFG80211_WDEV_OPS
+#define W1_CFG80211_WDEV_OPS (LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63))
+#endif
+
 #ifdef CONFIG_AML_CFG80211
 
 /** vendor events */
@@ -1742,7 +1757,7 @@ void vm_cfg80211_indicate_sta_assoc(const struct wifi_station *sta)
     memset(&sinfo, 0, sizeof(struct station_info));
     sinfo.assoc_req_ies = sta->sta_assoc_req;
     sinfo.assoc_req_ies_len = sta->sta_assoc_req_ielen;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     cfg80211_new_sta(wnet_vif->vm_wdev, sta->sta_macaddr, &sinfo, GFP_ATOMIC);
 #else
     cfg80211_new_sta(dev, sta->sta_macaddr, &sinfo, GFP_ATOMIC);
@@ -1762,7 +1777,7 @@ vm_cfg80211_indicate_sta_disassoc(const struct wifi_station *sta,
     struct net_device *dev = wnet_vif->vm_ndev;
 
     DPRINTF(AML_DEBUG_CFG80211, "%s %d <%s>\n", __func__, __LINE__, VMAC_DEV_NAME(wnet_vif));
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     cfg80211_del_sta(wnet_vif->vm_wdev, sta->sta_macaddr, GFP_ATOMIC);
 #else
     cfg80211_del_sta(dev, sta->sta_macaddr, GFP_ATOMIC);
@@ -1929,7 +1944,7 @@ if (!wnet_vif || !wnet_vif->vm_wmac)
     int retry;
     for (retry = 0; ++retry; ) {
         if (!aml_insmod_flag) {
-            printk("%s %d, aml insmod not complete\n",__func__,__LINE__);
+            pr_debug("%s %d, aml insmod not complete\n",__func__,__LINE__);
             if (retry > 6) {
                 return -1;
             } else {
@@ -2479,7 +2494,7 @@ int softap_get_sta_num(struct wlan_net_vif *wnet_vif)
     WIFINET_NODE_UNLOCK(nt);
     return sta_num -1;
 }
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static  int vm_cfg80211_add_key(struct wiphy *wiphy, struct wireless_dev *wdev, int link_id,
     u8 key_index, enum nl80211_key_type type, const u8 *mac_addr, struct key_params *params)
 #elif LINUX_VERSION_CODE < KERNEL_VERSION(5,15,0)
@@ -2490,7 +2505,7 @@ static  int vm_cfg80211_add_key(struct wiphy *wiphy, struct net_device *dev, int
         unsigned char key_index, bool pairwise, const unsigned char *mac_addr, struct key_params *params)
 #endif
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     struct net_device *dev = wdev_to_ndev(wdev);
     bool pairwise = (type == NL80211_KEYTYPE_PAIRWISE);
 #endif
@@ -2701,7 +2716,7 @@ vm_cfg80211_set_rekey_data(struct wiphy *wiphy,
     return -1;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int vm_cfg80211_del_key(struct wiphy *wiphy, struct wireless_dev *wdev, int link_id,
     u8 key_index, enum nl80211_key_type type, const u8 *mac_addr)
 #elif LINUX_VERSION_CODE < KERNEL_VERSION(5,15,0)
@@ -2712,7 +2727,7 @@ static int vm_cfg80211_del_key(struct wiphy *wiphy, struct net_device *dev, int 
     unsigned char key_index, bool pairwise, const unsigned char *mac_addr)
 #endif
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     bool pairwise = (type == NL80211_KEYTYPE_PAIRWISE);
 #endif
     struct wlan_net_vif *wnet_vif = wiphy_to_adapter(wiphy);
@@ -2784,7 +2799,7 @@ exit:
     return 0;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int
 vm_cfg80211_get_key(struct wiphy *wiphy, struct wireless_dev *wdev, int link_id,
     u8 key_index, enum nl80211_key_type type, const u8 *mac_addr,
@@ -2801,7 +2816,7 @@ vm_cfg80211_get_key(struct wiphy *wiphy, struct net_device *dev, int link_id,
     void *cookie,void (*callback)(void *cookie,struct key_params*))
 #endif
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     struct net_device *dev = wdev_to_ndev(wdev);
 #endif
     DPRINTF(AML_DEBUG_CFG80211, "%s %d <%s>\n", __func__, __LINE__, dev->name);
@@ -2820,7 +2835,7 @@ static int vm_cfg80211_config_default_key(struct wiphy *wiphy, struct net_device
     return 0;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int vm_cfg80211_set_default_mgmt_key(struct wiphy *wiphy,
     struct wireless_dev *wdev, int link_id, u8 key_idx)
 #elif LINUX_VERSION_CODE < KERNEL_VERSION(5,15,0)
@@ -2831,7 +2846,7 @@ static int vm_cfg80211_set_default_mgmt_key(struct wiphy *wiphy,
     struct net_device *dev, int link_id, unsigned char key_idx)
 #endif
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     struct net_device *dev = wdev_to_ndev(wdev);
 #endif
     struct wlan_net_vif *wnet_vif = wiphy_to_adapter(wiphy);
@@ -4484,7 +4499,7 @@ if (!wnet_vif || !wnet_vif->vm_wmac)
     return 0;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int
 vm_cfg80211_add_station(
     struct wiphy *wiphy, struct wireless_dev *wdev,
@@ -4501,7 +4516,7 @@ vm_cfg80211_add_station(
     unsigned char *mac, struct station_parameters *params)
 #endif
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     struct net_device *ndev = wdev_to_ndev(wdev);
 #endif
     DPRINTF(AML_DEBUG_CFG80211, "%s %d <%s>\n", __func__, __LINE__, ndev->name);
@@ -4555,7 +4570,7 @@ static void _del_station(void *arg, struct wifi_station *sta)
     }
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int
 vm_cfg80211_del_station(
     struct wiphy *wiphy,
@@ -4610,7 +4625,7 @@ if (!wnet_vif)
     return ret;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int
 vm_cfg80211_change_station(struct wiphy *wiphy, struct wireless_dev *wdev,
     const unsigned char *mac, struct station_parameters *params)
@@ -4626,7 +4641,7 @@ vm_cfg80211_change_station(struct wiphy *wiphy, struct net_device *ndev,
     unsigned char *mac, struct station_parameters *params)
 #endif
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     struct net_device *ndev = wdev_to_ndev(wdev);
 #endif
     int ret;
@@ -4722,7 +4737,7 @@ static int vm_cfg80211_get_mcs(unsigned char code, unsigned char *flags)
 }
 
 static int
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 vm_cfg80211_get_station(struct wiphy *wiphy, struct wireless_dev *wdev,
         const u8 *mac, struct station_info *sinfo)
 #elif LINUX_VERSION_CODE > KERNEL_VERSION(3,14,29)
@@ -4813,7 +4828,7 @@ if (!wnet_vif || !wnet_vif->vm_wmac)
 
 
 static int
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 vm_cfg80211_dump_station(
     struct wiphy *wiphy, struct wireless_dev *wdev,
     int idx, unsigned char *mac, struct station_info *sinfo)
@@ -4823,7 +4838,7 @@ vm_cfg80211_dump_station(
     int idx, unsigned char *mac, struct station_info *sinfo)
 #endif
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     struct net_device *ndev = wdev_to_ndev(wdev);
 #endif
     DPRINTF(AML_DEBUG_CFG80211, "%s %d <%s>\n", __func__, __LINE__, ndev->name);
@@ -4838,7 +4853,7 @@ static void vm_cancel_remain_channel(struct wlan_net_vif *wnet_vif)
 }
 
 static int
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 vm_cfg80211_remain_on_channel(
     struct wiphy *wiphy,
     struct wireless_dev *wdev,
@@ -4917,7 +4932,7 @@ if (!wnet_vif || !wnet_vif->vm_wmac)
         vm_p2p_cancel_remain_channel(p2p);
     }
     memcpy(&p2p->remain_on_ch_channel, channel, sizeof(struct ieee80211_channel));
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     p2p->remain_on_ch_cookie = cookie ;
 #else
     p2p->remain_on_ch_cookie = *cookie ;
@@ -4953,7 +4968,7 @@ if (!wnet_vif || !wnet_vif->vm_wmac)
         wifi_mac_ChangeChannel(wifimac, p2p->work_channel, 0, wnet_vif->wnet_vif_id, wnet_vif->vm_opmode);
     }
     pr_debug("p2p_case: duration %d\n", restore_duration * 100);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     cfg80211_ready_on_channel(p2p->wnet_vif->vm_wdev, cookie, channel,
 #else
     cfg80211_ready_on_channel(p2p->wnet_vif->vm_wdev, *cookie, channel,
@@ -5242,7 +5257,7 @@ _exit:
     return 0;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int vm_cfg80211_mgmt_tx_p2p(struct wiphy *wiphy, struct wireless_dev *wdev,
     struct cfg80211_mgmt_tx_params *params, u64 cookie)
 #else
@@ -5286,7 +5301,7 @@ static int vm_cfg80211_mgmt_tx_p2p(struct wiphy *wiphy, struct wireless_dev *wde
     id = pwdev_priv->send_action_id++;
     if (id == 0)
         id = pwdev_priv->send_action_id++;
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6,18,63)
+#if !W1_CFG80211_WDEV_OPS
     *cookie = id;
 #endif
 
@@ -5375,10 +5390,10 @@ static int vm_cfg80211_mgmt_tx_p2p(struct wiphy *wiphy, struct wireless_dev *wde
             case P2P_DEVDISC_REQ:
             case P2P_DEVDISC_RESP:
                 if (params->len <= P2P_MAX_ACTION_LEN) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
                     p2p->cookie = id;
 #else
-        #if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+        #if W1_CFG80211_WDEV_OPS
             p2p->cookie = id;
 #else
             p2p->cookie = *cookie;
@@ -5413,7 +5428,7 @@ static int vm_cfg80211_mgmt_tx_p2p(struct wiphy *wiphy, struct wireless_dev *wde
         }
     } else {
         if (params->len <= P2P_MAX_ACTION_LEN) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
             p2p->cookie = cookie;
 #else
             p2p->cookie = *cookie;
@@ -5467,7 +5482,7 @@ static int vm_cfg80211_mgmt_tx_p2p(struct wiphy *wiphy, struct wireless_dev *wde
 
 exit:
     DPRINTF(AML_DEBUG_CFG80211,"%s %d, ack=%d\n", __func__,__LINE__, ack);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
     cfg80211_mgmt_tx_status(p2p->wnet_vif->vm_wdev, cookie, params->buf, params->len, ack, GFP_KERNEL);
 #else
     cfg80211_mgmt_tx_status(p2p->wnet_vif->vm_wdev, *cookie, params->buf, params->len, ack, GFP_KERNEL);
@@ -5475,7 +5490,7 @@ exit:
     return ret;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int vm_cfg80211_mgmt_tx_sta(struct wiphy *wiphy, struct wireless_dev *wdev,
     struct cfg80211_mgmt_tx_params *params, u64 cookie)
 #else
@@ -5531,7 +5546,7 @@ static int vm_cfg80211_mgmt_tx_sta(struct wiphy *wiphy, struct wireless_dev *wde
     }
 
     if (params->len <= P2P_MAX_ACTION_LEN) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
         p2p->cookie = cookie;
 #else
         p2p->cookie = *cookie;
@@ -5653,7 +5668,7 @@ static int vm_cfg80211_mgmt_tx_sta(struct wiphy *wiphy, struct wireless_dev *wde
 exit:
     DPRINTF(AML_DEBUG_CFG80211,"%s %d, ack=%d\n", __func__,__LINE__, ack);
     if (!wnet_vif->vm_p2p->send_tx_status_flag) {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
         cfg80211_mgmt_tx_status(wnet_vif->vm_wdev, cookie, params->buf, params->len, ack, GFP_KERNEL);
 #else
         cfg80211_mgmt_tx_status(wnet_vif->vm_wdev, *cookie, params->buf, params->len, ack, GFP_KERNEL);
@@ -5662,7 +5677,7 @@ exit:
     return ret;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6,18,63)
+#if W1_CFG80211_WDEV_OPS
 static int vm_cfg80211_mgmt_tx(struct wiphy *wiphy, struct wireless_dev *wdev,
     struct cfg80211_mgmt_tx_params *params, u64 cookie)
 #else
